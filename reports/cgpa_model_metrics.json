@@ -1,0 +1,105 @@
+{
+  "rows_used": 325,
+  "outliers_removed": 0,
+  "train_rows": 227,
+  "test_rows": 98,
+  "class_counts": {
+    "First Class": 48,
+    "Second Class Upper": 150,
+    "Second Class Lower": 65,
+    "Third Class": 62
+  },
+  "models": {
+    "Majority class": {
+      "test_accuracy": 0.459,
+      "test_macro_f1": 0.157,
+      "test_weighted_f1": 0.289,
+      "cv_accuracy_mean": 0.462,
+      "cv_accuracy_std": 0.0,
+      "cv_macro_f1_mean": 0.158
+    },
+    "Logistic regression": {
+      "test_accuracy": 0.622,
+      "test_macro_f1": 0.617,
+      "test_weighted_f1": 0.611,
+      "cv_accuracy_mean": 0.662,
+      "cv_accuracy_std": 0.059,
+      "cv_macro_f1_mean": 0.679
+    },
+    "RF + XGBoost ensemble": {
+      "test_accuracy": 0.755,
+      "test_macro_f1": 0.731,
+      "test_weighted_f1": 0.744,
+      "cv_accuracy_mean": 0.705,
+      "cv_accuracy_std": 0.038,
+      "cv_macro_f1_mean": 0.698
+    }
+  },
+  "selected_params": {
+    "model__rf__max_depth": "None",
+    "model__rf__n_estimators": 100,
+    "model__xgb__learning_rate": 0.1,
+    "model__xgb__max_depth": 3,
+    "model__xgb__n_estimators": 200
+  },
+  "per_class": {
+    "First Class": {
+      "precision": 0.909,
+      "recall": 0.714,
+      "f1-score": 0.8,
+      "support": 14.0
+    },
+    "Second Class Upper": {
+      "precision": 0.787,
+      "recall": 0.822,
+      "f1-score": 0.804,
+      "support": 45.0
+    },
+    "Second Class Lower": {
+      "precision": 0.533,
+      "recall": 0.4,
+      "f1-score": 0.457,
+      "support": 20.0
+    },
+    "Third Class": {
+      "precision": 0.76,
+      "recall": 1.0,
+      "f1-score": 0.864,
+      "support": 19.0
+    }
+  },
+  "confusion_matrix": {
+    "labels": [
+      "First Class",
+      "Second Class Upper",
+      "Second Class Lower",
+      "Third Class"
+    ],
+    "matrix": [
+      [
+        10,
+        4,
+        0,
+        0
+      ],
+      [
+        1,
+        37,
+        7,
+        0
+      ],
+      [
+        0,
+        6,
+        8,
+        6
+      ],
+      [
+        0,
+        0,
+        0,
+        19
+      ]
+    ]
+  }
+}

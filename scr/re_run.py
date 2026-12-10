@@ -1,15 +1,15 @@
-import random
-import joblib
-from pathlib import Path
+"""Course recommendations for prospective students.
 
-MODEL_DIR = Path(__file__).resolve().parents[1] / "model" / "Recommender"
-import pandas as pd
+Recommendations are rule-based and explainable: a course is only suggested
+when the applicant meets its JAMB cut-off, JAMB subject combination, WAEC
+credit requirements and personality thresholds. Eligible courses are then
+ranked by how comfortably the applicant clears those thresholds, with the
+preferred course and its closest neighbours checked first.
 
-# Load the trained VotingClassifier model
-voting_clf = joblib.load(MODEL_DIR / 'voting_classifier_model.pkl')
-label_encoder = joblib.load(MODEL_DIR / 'label_encoder.pkl')
-feature_names = joblib.load(MODEL_DIR / 'feature_names.pkl')
-
+The 2024 version also ran a classifier whose binary output was mistakenly
+read as a course index; see scr/check_admission_signal.py for why that step
+was removed rather than retrained.
+"""
 
 # Define the course requirements
 course_requirements = {
@@ -399,10 +399,22 @@ courses_by_college = {
     "CST": ["Architecture", "Biochemistry", "Biology (Applied Biology and Biotechnology)", "Building Technology", "Computer Science", "Estate Management", "Industrial Chemistry", "Industrial Mathematics", "Industrial Physics", "Management Information Systems", "Microbiology"]
 }
 
+# The desktop form and the requirement table name some subjects differently;
+# normalise both sides so "Maths" and "Math" or "Economics " and "Economics" match.
+JAMB_ALIASES = {"Maths": "Math", "Mathematics": "Math", "Further Mathematics": "Further Math",
+                "Agricultural Science": "Agric Science"}
+WAEC_ALIASES = {"Mathematics": "Maths", "Further Mathematics": "Further Maths"}
+
+for _req in course_requirements.values():
+    _req["waec_subjects"] = {name.strip(): grades for name, grades in _req["waec_subjects"].items()}
+
+
 def create_student_profile(waec_data, jamb_score, jamb_subjects, openness, conscientiousness):
+    jamb_subjects = {JAMB_ALIASES.get(s.strip(), s.strip()) for s in jamb_subjects}
+    waec_data = {WAEC_ALIASES.get(k.strip(), k.strip()): v for k, v in waec_data.items()}
     student_profile = {
         'JAMB_SCORE': jamb_score,
-        'JAMB_SUBJECTS': set(jamb_subjects),
+        'JAMB_SUBJECTS': jamb_subjects,
         'Openness Score': openness,
         'Conscientiousness Score': conscientiousness
     }
@@ -410,11 +422,27 @@ def create_student_profile(waec_data, jamb_score, jamb_subjects, openness, consc
         student_profile[f'Waec_{subject}'] = grade
     return student_profile
 
+def jamb_subjects_ok(taken, allowed):
+    """Four JAMB subjects are required.
+
+    When a course lists exactly four subjects, all four must be taken. When it
+    lists a wider pool (for example Computer Science), English and Mathematics
+    are compulsory and every subject taken must come from the pool. The 2024
+    version required the whole pool, so those courses could never qualify.
+    """
+    taken = set(taken)
+    if len(taken) != 4:
+        return False
+    if len(allowed) <= 4:
+        return allowed.issubset(taken)
+    return {"English", "Math"}.issubset(taken) and taken.issubset(allowed)
+
+
 def check_qualification(student, course):
     req = course_requirements[course]
     if student['JAMB_SCORE'] < req['jamb_min_score']:
         return False
-    if len(student['JAMB_SUBJECTS']) != 4 or not req['jamb_subjects'].issubset(student['JAMB_SUBJECTS']):
+    if not jamb_subjects_ok(student['JAMB_SUBJECTS'], req['jamb_subjects']):
         return False
     waec_subject_count = sum(1 for subject, grades in req['waec_subjects'].items() if f'Waec_{subject}' in student and student[f'Waec_{subject}'] in grades)
     if waec_subject_count < 8 or waec_subject_count > 9:
@@ -453,21 +481,23 @@ def determine_qualifications(student, preferred_course):
     
     return qualified_courses
 
-def content_based_filtering(student_profile):
-    waec_grade_mapping = {'A1': 7, 'B2': 6, 'B3': 5, 'C4': 4, 'C5': 3, 'C6': 2, 'D7': 1, 'E8': 1, 'F9': 1}
-    feature_vector = [waec_grade_mapping.get(student_profile.get(col, 'F9'), 1) for col in feature_names[:11]]
-    feature_vector += [student_profile['Openness Score'], student_profile['Conscientiousness Score'], student_profile['JAMB_SCORE']]
-    feature_vector = pd.DataFrame([feature_vector], columns=feature_names)
-    prediction = voting_clf.predict(feature_vector)
-    course_label = label_encoder.inverse_transform(prediction)[0]
-    return course_mapping.get(course_label, "Unknown Course")
+def fit_score(student, course):
+    """How comfortably the applicant clears a course's thresholds (higher is better)."""
+    req = course_requirements[course]
+    jamb_margin = (student['JAMB_SCORE'] - req['jamb_min_score']) / 50
+    open_margin = (student['Openness Score'] - req['personality']['openness_min']) / 20
+    consc_margin = (student['Conscientiousness Score'] - req['personality']['conscientiousness_min']) / 20
+    return round(jamb_margin + open_margin + consc_margin, 3)
+
+
+def rank_courses(student, preferred_course, limit=3):
+    """Eligible courses as (course, fit score), preferred course first if eligible."""
+    qualified = determine_qualifications(student, preferred_course)
+    ranked = sorted(qualified, key=lambda c: (c != preferred_course, -fit_score(student, c), c))
+    return [(course, fit_score(student, course)) for course in ranked[:limit]]
+
 
 def get_recommendations(preferred_course, waec_data, jamb_score, jamb_subjects, openness, conscientiousness):
     student_profile = create_student_profile(waec_data, jamb_score, jamb_subjects, openness, conscientiousness)
-    recommended_program = content_based_filtering(student_profile)
-    qualified_courses = determine_qualifications(student_profile, preferred_course)
-    hybrid_recommendations = list(qualified_courses)
-    if recommended_program not in hybrid_recommendations:
-        hybrid_recommendations.append(recommended_program)
-    hybrid_recommendations = hybrid_recommendations[:3]  # Ensure only 3 recommendations
-    return student_profile, hybrid_recommendations
+    recommendations = [course for course, _ in rank_courses(student_profile, preferred_course)]
+    return student_profile, recommendations

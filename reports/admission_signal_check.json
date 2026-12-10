@@ -1,0 +1,18 @@
+{
+  "rows": 130,
+  "success_rate": 0.677,
+  "roc_auc": {
+    "Majority class": {
+      "mean": 0.5,
+      "std": 0.0
+    },
+    "Logistic regression": {
+      "mean": 0.599,
+      "std": 0.09
+    },
+    "Random forest": {
+      "mean": 0.483,
+      "std": 0.115
+    }
+  }
+}
