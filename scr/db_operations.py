@@ -1,8 +1,11 @@
 # src/db_operations.py
 import sqlite3
+from pathlib import Path
+
+DB_PATH = Path(__file__).resolve().parents[1] / "database" / "students.db"
 
 def insert_enrolled_student(student_info):
-    connection = sqlite3.connect("c:/Users/elich/Documents/PROJECT/CUEduHelp/database/students.db")
+    connection = sqlite3.connect(DB_PATH)
     cursor = connection.cursor()
 
     cursor.execute("SELECT 1 FROM enrolled_students WHERE id = ?", (student_info['id'],))
@@ -21,7 +24,7 @@ def insert_enrolled_student(student_info):
     connection.close()
 
 def insert_prospective_student(student_info):
-    connection = sqlite3.connect("c:/Users/elich/Documents/PROJECT/CUEduHelp/database/students.db")
+    connection = sqlite3.connect(DB_PATH)
     cursor = connection.cursor()
 
     cursor.execute("SELECT 1 FROM prospective_students WHERE id = ?", (student_info['id'],))

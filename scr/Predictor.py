@@ -1,11 +1,14 @@
 # src/predictor.py
 import joblib
+from pathlib import Path
+
+MODEL_DIR = Path(__file__).resolve().parents[1] / "model" / "Predictive"
 import pandas as pd
 
 # Load the trained model, label encoder, and feature names
-model = joblib.load(r"C:\Users\elich\Documents\PROJECT\CUEduHelp\model\Predictive\trained_model_combined.pkl")
-label_encoder = joblib.load(r"C:\Users\elich\Documents\PROJECT\CUEduHelp\model\Predictive\label_encoder.pkl")
-feature_names = joblib.load(r"C:\Users\elich\Documents\PROJECT\CUEduHelp\model\Predictive\feature_names.pkl")
+model = joblib.load(MODEL_DIR / 'trained_model_combined.pkl')
+label_encoder = joblib.load(MODEL_DIR / 'label_encoder.pkl')
+feature_names = joblib.load(MODEL_DIR / 'feature_names.pkl')
 
 def preprocess_input(gender, college, level, openness, conscientiousness):
     gender_dict = {'Male': 'GENDER_MALE', 'Female': 'GENDER_FEMALE'}

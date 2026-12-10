@@ -1,96 +1,98 @@
-# CUEduHelp
+# CUEduHelp: Predicting Academic Performance and Recommending Courses
 
-CUEduHelp is a Python-based application that helps prospective and enrolled students in predicting their CGPA class and recommending courses based on their WAEC and JAMB scores, as well as their personality traits.
+CUEduHelp is a desktop tool built for Covenant University students. For enrolled students it predicts the likely CGPA class from college, level, gender and two personality traits. For prospective students it checks WAEC and JAMB results against course entry requirements and ranks eligible courses using a trained classifier and personality fit. It was built from a student survey, two scikit-learn models and a PyQt5 interface backed by SQLite.
 
-## Features
+**Role focus:** Data Science | **Stack:** Python, pandas, scikit-learn, XGBoost, imbalanced-learn (SMOTE), PyQt5, SQLite
 
-- Predict CGPA class for enrolled students based on their gender, college, level, and personality traits.
-- Recommend suitable courses for prospective students based on their WAEC and JAMB scores, and personality traits.
+## Key results
 
-## Project Structure
+| What | Result |
+|---|---|
+| Data | 325 survey responses from enrolled students and 130 admission records with WAEC grades, JAMB scores and course choice |
+| CGPA class model | Soft-voting ensemble (random forest + XGBoost), tuned with 3-fold grid search: **73% accuracy**, 0.74 weighted F1 on 98 held-out students |
+| Best-predicted classes | First Class (F1 0.86) and Third Class (F1 0.88); Second Class Lower is the hardest (F1 0.36) |
+| Course recommender | Rule-based eligibility filter (JAMB cut-off, required WAEC credits, personality thresholds) followed by a classifier that ranks eligible courses |
+| Delivery | Working desktop app that stores each prediction in a local SQLite database |
 
-- `src/`
-  - `main.py`: Main GUI application code using PyQt5.
-  - `predictor.py`: Code for predicting CGPA class.
-  - `rerun.py`: Code for recommending courses.
-  - `db_operations.py`: Database operations for inserting student records.
-  - `initialize_db.py`: Code for initializing the database schema.
-- `model/`
-  - `Predictive/`
-    - `trained_model_combined.pkl`: Trained model for predicting CGPA class.
-    - `label_encoder.pkl`: Label encoder for CGPA classes.
-    - `feature_names.pkl`: Feature names used in the predictive model.
-  - `Recommender/`
-    - `voting_classifier_model.pkl`: Trained voting classifier model for recommending courses.
-    - `label_encoder.pkl`: Label encoder for courses.
-    - `feature_names.pkl`: Feature names used in the recommender model.
-- `database/`
-  - `students.db`: SQLite database file storing student records.
+## The problem
 
-## Requirements
+Students choose courses and plan their studies with little evidence about fit. Prospective students often apply for a course without checking that their WAEC and JAMB results meet the entry rules, and enrolled students get little early warning about where their grades are heading. CUEduHelp puts both checks in one simple tool.
 
-- Python 3.8 or higher
-- PyQt5
-- scikit-learn
-- pandas
-- joblib
-- sqlite3
+## Approach
 
-## Installation
+**CGPA class prediction (enrolled students)**
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/yourusername/CUEduHelp.git
-   cd CUEduHelp
-   ```
+1. Survey of 325 students: gender, college, course, level, CGPA and Big Five personality items for Openness and Conscientiousness.
+2. CGPA converted to degree class; IQR outlier removal on the personality scores; categorical encoding.
+3. SMOTE on the training set to balance the four classes.
+4. Random forest and XGBoost combined in a soft-voting ensemble, tuned over 32 parameter combinations.
 
-2. Create and activate a virtual environment:
-   ```bash
-   python -m venv venv
-   source venv/bin/activate   # On Windows use `venv\Scripts\activate`
-   ```
+**Course recommendation (prospective students)**
 
-3. Install the required dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
+1. For each course, entry rules are encoded: minimum JAMB score, required JAMB subjects, required WAEC credits and minimum personality scores.
+2. Courses the applicant is not eligible for are removed.
+3. A voting classifier trained on admission records scores the remaining courses, and the top matches are shown.
 
-4. Initialize the database:
-   ```bash
-   python src/initialize_db.py
-   ```
+## Results
 
-## Usage
+| Class | Precision | Recall | F1 | Students |
+|---|---:|---:|---:|---:|
+| First Class | 0.79 | 0.94 | 0.86 | 16 |
+| Second Class Upper | 0.82 | 0.70 | 0.75 | 46 |
+| Second Class Lower | 0.33 | 0.40 | 0.36 | 15 |
+| Third Class | 0.86 | 0.90 | 0.88 | 21 |
+| **Weighted average** | **0.75** | **0.73** | **0.74** | **98** |
 
-1. Run the main application:
-   ```bash
-   python src/main.py
-   ```
+The course-ranking classifier on its own was weak (42% accuracy on 26 test records), which is why eligibility rules do most of the work and the model only orders the courses that pass them.
 
-2. Follow the on-screen instructions to input student information and get predictions/recommendations.
+## How to run
 
-## Troubleshooting
+```powershell
+git clone https://github.com/Elijjjaaaahhhhh/CUEduHelp.git
+cd CUEduHelp
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install pandas scikit-learn xgboost imbalanced-learn joblib PyQt5
+python scr/initialize_db.py
+python scr/main.py
+```
 
-If you encounter any issues while running the application, ensure that:
+Model and database paths resolve relative to the repository, so the app runs from any clone location.
 
-- All required dependencies are installed.
-- The database is initialized properly.
-- The model files are located in the correct directory (`model/`).
+## Project structure
 
+```text
+CUEduHelp/
+|-- scr/
+|   |-- main.py                  # PyQt5 interface
+|   |-- Predictor.py             # CGPA class prediction
+|   |-- re_run.py                # eligibility rules and course ranking
+|   |-- db_operations.py         # saves predictions to SQLite
+|   |-- initialize_db.py         # creates the database schema
+|   |-- Predictive Model.ipynb   # CGPA model training and evaluation
+|   `-- Content_Based.ipynb      # course model training and evaluation
+|-- model/
+|   |-- Predictive/              # CGPA ensemble, label encoder, feature names
+|   `-- Recommender/             # course classifier, label encoder, feature names
+|-- data/                        # survey and admission data
+`-- database/students.db         # SQLite store
+```
 
-## Contributing
+## Limitations
 
-We welcome contributions! Please fork the repository and submit pull requests.
+- Small samples: 98 students in the CGPA test set and 26 in the course test set, so results are indicative.
+- Second Class Lower is often confused with Second Class Upper; more data on borderline students would help most.
+- Personality scores come from self-reported survey answers.
+- This was a 2024 university project and has no packaged installer.
 
-1. Fork the repository.
-2. Create a new branch (`git checkout -b feature-branch`).
-3. Commit your changes (`git commit -am 'Add new feature'`).
-4. Push to the branch (`git push origin feature-branch`).
-5. Create a new Pull Request.
+## About the author
 
-## License
+Built by **Chidera Elijah Ibeh**, a Business Intelligence Analyst in Lagos working across SQL, Python, Power BI and Microsoft Fabric.
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+| Certification | Earned | Credential |
+|---|---|---|
+| Microsoft Certified: Fabric Data Engineer Associate (DP-700) | December 2026 | [Verify](https://learn.microsoft.com/en-us/users/elijahibeh-1354/credentials/certification/fabric-data-engineer-associate?tab=credentials-tab) |
+| Microsoft Certified: Fabric Analytics Engineer Associate (DP-600) | November 2026 | [Verify](https://learn.microsoft.com/en-us/users/elijahibeh-1354/credentials/certification/fabric-analytics-engineer-associate?tab=credentials-tab) |
+| Microsoft Certified: Machine Learning Operations Engineer Associate (AI-300) | October 2026 | [Verify](https://learn.microsoft.com/en-us/users/elijahibeh-1354/credentials/certification/operationalizing-machine-learning-and-generative-ai-solutions?tab=credentials-tab) |
 
-
-
+[Portfolio](https://chidera-portfolio-rose.vercel.app/) | [LinkedIn](https://www.linkedin.com/in/elijah-ibeh) | [GitHub](https://github.com/Elijjjaaaahhhhh)

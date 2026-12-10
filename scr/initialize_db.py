@@ -1,5 +1,6 @@
 # src/initialize_db.py
 import sqlite3
+from pathlib import Path
 
 def initialize_db(db_path):
     connection = sqlite3.connect(db_path)
@@ -50,5 +51,5 @@ def initialize_db(db_path):
     connection.close()
 
 if __name__ == "__main__":
-    db_path = "c:/Users/elich/Documents/PROJECT/CUEduHelp/database/students.db"
+    db_path = Path(__file__).resolve().parents[1] / "database" / "students.db"
     initialize_db(db_path)

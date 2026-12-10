@@ -1,11 +1,14 @@
 import random
 import joblib
+from pathlib import Path
+
+MODEL_DIR = Path(__file__).resolve().parents[1] / "model" / "Recommender"
 import pandas as pd
 
 # Load the trained VotingClassifier model
-voting_clf = joblib.load(r'C:\Users\elich\Documents\PROJECT\CUEduHelp\model\Recommender\voting_classifier_model.pkl')
-label_encoder = joblib.load(r'C:\Users\elich\Documents\PROJECT\CUEduHelp\model\Recommender\label_encoder.pkl')
-feature_names = joblib.load(r'C:\Users\elich\Documents\PROJECT\CUEduHelp\model\Recommender\feature_names.pkl')
+voting_clf = joblib.load(MODEL_DIR / 'voting_classifier_model.pkl')
+label_encoder = joblib.load(MODEL_DIR / 'label_encoder.pkl')
+feature_names = joblib.load(MODEL_DIR / 'feature_names.pkl')
 
 
 # Define the course requirements
